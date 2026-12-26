@@ -2254,10 +2254,10 @@ div.element-container:has(textarea[aria-label="colar_oculto"]){position:absolute
 
 _HTML_BOTAO_COLAR = """<style>
 html,body{margin:0;padding:0;background:transparent}
-#b{width:100%;height:56px;border:0;border-radius:14px;background:#16a34a;color:#fff;font:700 19px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.3px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#b{width:100%;height:28px;border:0;border-radius:9px;background:#16a34a;color:#fff;font:700 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.3px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 #b:active{background:#15803d}
 #b:disabled{background:#4ade80;cursor:default}
-#m{font:14px/1.35 system-ui,sans-serif;color:#b91c1c;margin-top:6px;text-align:center}
+#m{font:13px/1.3 system-ui,sans-serif;color:#b91c1c;margin-top:4px;text-align:center}
 </style>
 <button id="b">Analisar</button><div id="m"></div>
 <script>
@@ -2266,14 +2266,16 @@ html,body{margin:0;padding:0;background:transparent}
   function ler(){
     return navigator.clipboard.readText().catch(function(){ return window.parent.navigator.clipboard.readText(); });
   }
+  function alt(px){ try{ window.frameElement.style.height=px+'px'; }catch(e){} }
+  function aviso(t){ m.textContent=t; alt(78); }
   function reset(){ b.disabled=false; b.textContent='Analisar'; }
   b.onclick=function(){
-    m.textContent='';
+    m.textContent=''; alt(32);
     ler().then(function(t){
-      if(!t || t.trim().length<80){ m.textContent='Não há um Form copiado. Copie a página da aba Form (da linha da data até o último galgo) e toque de novo.'; return; }
+      if(!t || t.trim().length<80){ aviso('Não há um Form copiado. Copie a página da aba Form (da linha da data até o último galgo) e toque de novo.'); return; }
       var P=window.parent, d=P.document;
       var ta=d.querySelector('textarea[aria-label="colar_oculto"]');
-      if(!ta){ m.textContent='Recarregue a página e tente de novo.'; return; }
+      if(!ta){ aviso('Recarregue a página e tente de novo.'); return; }
       b.disabled=true; b.textContent='Analisando…';
       ta.focus();
       var set=Object.getOwnPropertyDescriptor(P.HTMLTextAreaElement.prototype,'value').set;
@@ -2283,7 +2285,7 @@ html,body{margin:0;padding:0;background:transparent}
       ta.blur();
       setTimeout(reset,2500);
     }).catch(function(){
-      m.textContent='Não consegui ler o que você copiou. Quando o navegador perguntar, permita colar, e toque de novo.';
+      aviso('Não consegui ler o que você copiou. Quando o navegador perguntar, permita colar, e toque de novo.');
     });
   };
 })();
@@ -2296,7 +2298,7 @@ def mostrar_colar():
     st.markdown(f"<img class='dib-logo-topo' src='data:image/jpeg;base64,{dib_logo.LOGO_B64}' alt='DIB Greyhound'>", unsafe_allow_html=True)
     # campo interno (fora da tela): o botão abaixo copia para ele o que está na área de transferência
     st.text_area("colar_oculto", key="colar_txt", label_visibility="collapsed", on_change=_colar_adicionar)
-    components.html(_HTML_BOTAO_COLAR, height=88)
+    components.html(_HTML_BOTAO_COLAR, height=32)
     msg = st.session_state.get("colar_msg", "")
     col = st.session_state.get("colados") or {}
     if msg and st.session_state.get("colar_erro"):
@@ -2585,4 +2587,3 @@ def main():
 
 if not _HEADLESS:
     main()
-
