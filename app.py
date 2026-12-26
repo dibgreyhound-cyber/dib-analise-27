@@ -2188,6 +2188,8 @@ def _colar_semear():
 
 def _colar_adicionar():
     txt = st.session_state.get("colar_txt", "")
+    st.session_state["colar_txt"] = ""      # esvazia o campo interno (o mesmo texto pode ser colado de novo)
+    st.session_state["colar_erro"] = True
     col = st.session_state.setdefault("colados", {})
     dad = st.session_state.setdefault("colados_dados", {})
     try:
@@ -2199,11 +2201,13 @@ def _colar_adicionar():
         st.session_state["colar_msg"] = ("Não encontrei a corrida. Copie a página inteira da aba Form, desde o topo "
                                          "(a linha com a data, como 'Sat 26 Dec 2026') até o último galgo.")
         return
+    col.clear()          # a colagem nova substitui a análise anterior
+    dad.clear()
     for c, dados in lista:
         col[c["id"]] = c
         dad[c["id"]] = dados
         st.session_state["colar_sel"] = c["id"]
-    st.session_state["colar_txt"] = ""
+    st.session_state["colar_erro"] = False
     st.session_state["colar_msg"] = (f"{len(lista)} corrida(s) adicionada(s): "
                                      + "; ".join(f"{c['hora']} {c['pista']} ({len([d for d in dd[0] if d['name'] != 'vacant'])} galgos)" for c, dd in lista)
                                      + ("  ·  " + " ".join(avisos) if avisos else ""))
@@ -2241,27 +2245,70 @@ def analisar_colado(c, pp_in=""):
     fixar_colunas()
 
 
+_CSS_COLAR = """<style>
+div[data-testid="stElementContainer"]:has(textarea[aria-label="colar_oculto"]),
+div.element-container:has(textarea[aria-label="colar_oculto"]){position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="collapsedControl"]{display:none!important}
+.dib-logo-topo{width:100%;border-radius:14px;display:block;margin:0 0 10px 0}
+</style>"""
+
+_HTML_BOTAO_COLAR = """<style>
+html,body{margin:0;padding:0;background:transparent}
+#b{width:100%;height:56px;border:0;border-radius:14px;background:#16a34a;color:#fff;font:700 19px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.3px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#b:active{background:#15803d}
+#b:disabled{background:#4ade80;cursor:default}
+#m{font:14px/1.35 system-ui,sans-serif;color:#b91c1c;margin-top:6px;text-align:center}
+</style>
+<button id="b">Analisar</button><div id="m"></div>
+<script>
+(function(){
+  var b=document.getElementById('b'), m=document.getElementById('m');
+  function ler(){
+    return navigator.clipboard.readText().catch(function(){ return window.parent.navigator.clipboard.readText(); });
+  }
+  function reset(){ b.disabled=false; b.textContent='Analisar'; }
+  b.onclick=function(){
+    m.textContent='';
+    ler().then(function(t){
+      if(!t || t.trim().length<80){ m.textContent='Não há um Form copiado. Copie a página da aba Form (da linha da data até o último galgo) e toque de novo.'; return; }
+      var P=window.parent, d=P.document;
+      var ta=d.querySelector('textarea[aria-label="colar_oculto"]');
+      if(!ta){ m.textContent='Recarregue a página e tente de novo.'; return; }
+      b.disabled=true; b.textContent='Analisando…';
+      ta.focus();
+      var set=Object.getOwnPropertyDescriptor(P.HTMLTextAreaElement.prototype,'value').set;
+      set.call(ta,t);
+      ta.dispatchEvent(new P.Event('input',{bubbles:true}));
+      ta.dispatchEvent(new P.KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,ctrlKey:true,bubbles:true}));
+      ta.blur();
+      setTimeout(reset,2500);
+    }).catch(function(){
+      m.textContent='Não consegui ler o que você copiou. Quando o navegador perguntar, permita colar, e toque de novo.';
+    });
+  };
+})();
+</script>"""
+
+
 def mostrar_colar():
-    st.markdown("### 📋 Colar Form")
-    st.caption("No Greyhound Bet, abra a corrida na aba **Form**, selecione tudo (desde a linha da data), copie e cole abaixo. "
-               "A análise é a mesma da aba Corridas e não faz nenhum pedido ao site. Cada corrida colada fica na lista.")
-    st.text_area("Texto copiado do site", key="colar_txt", height=170, label_visibility="collapsed", placeholder="Cole aqui o texto da aba Form")
-    b1, b2 = st.columns(2)
-    b1.button("➕ Analisar", key="colar_ok", use_container_width=True, on_click=_colar_adicionar)
-    b2.button("🗑️ Limpar lista", key="colar_lim", use_container_width=True, on_click=_colar_limpar)
-    if st.session_state.get("colar_msg"):
-        st.caption(st.session_state["colar_msg"])
+    import dib_logo
+    st.markdown(_CSS_COLAR, unsafe_allow_html=True)
+    st.markdown(f"<img class='dib-logo-topo' src='data:image/jpeg;base64,{dib_logo.LOGO_B64}' alt='DIB Greyhound'>", unsafe_allow_html=True)
+    # campo interno (fora da tela): o botão abaixo copia para ele o que está na área de transferência
+    st.text_area("colar_oculto", key="colar_txt", label_visibility="collapsed", on_change=_colar_adicionar)
+    components.html(_HTML_BOTAO_COLAR, height=88)
+    msg = st.session_state.get("colar_msg", "")
     col = st.session_state.get("colados") or {}
+    if msg and st.session_state.get("colar_erro"):
+        st.warning(msg)
     if not col:
+        st.caption("Copie o Form no Greyhound Bet (aba Form, da linha da data até o último galgo) e toque em Analisar.")
         return
     _colar_semear()
-    ids = sorted(col, key=lambda i: (col[i]["data"], col[i]["hora"]))
-    if st.session_state.get("colar_sel") not in col:
-        st.session_state["colar_sel"] = ids[-1]
-    rid = st.selectbox("Corrida colada", ids, key="colar_sel",
-                       format_func=lambda i: f"{col[i]['data'][8:]}/{col[i]['data'][5:7]} · {col[i]['hora']} {col[i]['pista']}")
+    rid = sorted(col, key=lambda i: (col[i]["data"], col[i]["hora"]))[-1]
     c = col[rid]
-    pp_in = st.text_input("Post Pick (opcional, ex.: 1-2-5)", key="colar_pp")
+    with st.expander("⚙️ Post Pick (opcional)"):
+        pp_in = st.text_input("Post Pick (ex.: 1-2-5)", key="colar_pp")
     _nomes = ["📋 Análise", "📄 Form"]
     _vista = st.radio("Vista", _nomes, horizontal=True, key="vista_colar", label_visibility="collapsed")
     if _vista == _nomes[1]:
@@ -2403,6 +2450,9 @@ def main():
     st.markdown(_CSS_SIDEBAR, unsafe_allow_html=True)
     injetar_sem_badge()
     # a página principal começa direto na análise (o logo agora fica no topo do menu lateral; o espaço do topo já é pequeno em dib_ui)
+    if SOMENTE_COLAR:      # app só de colar: sem menu lateral, logo e botão no topo da página
+        mostrar_colar()
+        return
     with st.sidebar:
         dib.mostrar_logo()  # logo no topo do menu lateral (fundo branco no tema claro, preto no escuro; assets/logo_*.jpg)
         st.markdown("<div style='height:22px'></div>", unsafe_allow_html=True)   # respiro: sem isso o logo cobre a primeira linha do menu
