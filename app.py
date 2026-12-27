@@ -2304,7 +2304,6 @@ def mostrar_colar():
     if msg and st.session_state.get("colar_erro"):
         st.warning(msg)
     if not col:
-        st.caption("Copie o Form no Greyhound Bet (aba Form, da linha da data até o último galgo) e toque em Analisar.")
         return
     _colar_semear()
     rid = sorted(col, key=lambda i: (col[i]["data"], col[i]["hora"]))[-1]
@@ -2587,3 +2586,4 @@ def main():
 
 if not _HEADLESS:
     main()
+
