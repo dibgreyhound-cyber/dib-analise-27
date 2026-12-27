@@ -435,9 +435,11 @@ def cards_avb(lista, badge, taxa=None):
             if abs(x) < 0.5 * 10 ** (-nd):
                 return f"<span class='dib-chip mute'>{rot}{0:.{nd}f}{suf}</span>"
             return f"<span class='dib-chip {'ok' if x > 0 else 'bad'}'>{rot}{x:+.{nd}f}{suf}</span>"
-        _difs = "".join((_dif("Overall", "overall", 0, True), _dif("Tadj", "tadj", 2, False), _dif("Melhor Time", "time", 2, False),
-                         _dif("Média Time", "mtime", 2, False), _dif("Categoria", "cat", 1, True), _dif("Cons. Time", "cons_time", 2, False),
-                         _dif("Média Split", "msplit", 2, False), _dif("Recup.", "rec", 0, True, "%"), _dif("", "dist_prov", 1, False)))   # Corpos = distância provável do D menos a do V (positivo = V chega na frente)
+        _difs = "".join((_dif("Overall", "overall", 0, True), _dif("Melhor Time", "time", 2, False), _dif("Média Time", "mtime", 2, False),
+                         _dif("Tadj", "tadj", 2, False), _dif("", "dist_prov", 1, False),
+                         "<div style='flex-basis:100%;height:0;margin-top:-5px'></div>",
+                         _dif("Categoria", "cat", 1, True), _dif("Cons. Time", "cons_time", 2, False),
+                         _dif("Média Split", "msplit", 2, False), _dif("Recup.", "rec", 0, True, "%")))   # linha 1: Overall, Melhor Time, Média Time, Tadj e corpos (distância provável do D menos a do V; positivo = V na frente)
         _selo += f"<div class='dib-difs'><div class='dib-difl'>Vantagem do vencedor (positivo = V melhor)</div>{_difs}</div>"
         _minh = 34
         cards.append(
